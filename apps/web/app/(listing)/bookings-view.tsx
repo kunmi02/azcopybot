@@ -10,10 +10,31 @@ import {
 import {
   LISTING_CONFIG,
   formatListingMoney,
+  formatTime12,
   nightsBetween,
 } from "./listing-config";
+import { LISTING_IMAGES, buildListingMedia } from "./listing-media";
+import { MediaLightbox } from "./media-lightbox";
 
 const TODAY = new Date().toISOString().slice(0, 10);
+
+const VIDEO = {
+  type: "video" as const,
+  title: "Apartment video tour",
+  embedUrl: `https://drive.google.com/file/d/${LISTING_CONFIG.videoDriveId}/preview`,
+  viewUrl: `https://drive.google.com/file/d/${LISTING_CONFIG.videoDriveId}/view?usp=sharing`,
+};
+
+const MEDIA = buildListingMedia(VIDEO);
+
+const AMENITIES = [
+  { icon: "❄️", title: "Air conditioning", text: "Wall-mounted unit, year-round comfort." },
+  { icon: "📺", title: "Smart TV & lounge", text: "Sectional sofa and wall-mounted TV." },
+  { icon: "🌙", title: "Blackout curtains", text: "Floor-to-ceiling drapes for deep sleep." },
+  { icon: "💻", title: "Work-friendly", text: "Lounge space for laptop and remote days." },
+  { icon: "✨", title: "Clean & minimal", text: "Neutral tones, tiled floors, calm lighting." },
+  { icon: "🔑", title: "Hosted stay", text: "Request dates; we confirm check-in details." },
+];
 
 export default function BookingsPage() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -22,10 +43,14 @@ export default function BookingsPage() {
   const [successBody, setSuccessBody] = useState("");
   const [checkin, setCheckin] = useState("");
   const [checkout, setCheckout] = useState("");
+  const [checkinTime, setCheckinTime] = useState(LISTING_CONFIG.defaultCheckInTime);
+  const [checkoutTime, setCheckoutTime] = useState(LISTING_CONFIG.defaultCheckOutTime);
   const [guests, setGuests] = useState("2");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [blockedRanges, setBlockedRanges] = useState<BlockedRange[]>([]);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
 
   const priceLabel = useMemo(
     () =>
@@ -44,10 +69,15 @@ export default function BookingsPage() {
     let text = `${nights} night${nights === 1 ? "" : "s"}`;
     if (LISTING_CONFIG.pricePerNight) {
       const total = nights * LISTING_CONFIG.pricePerNight;
-      text += ` · estimated ${formatListingMoney(total, LISTING_CONFIG.currencySymbol, LISTING_CONFIG.pricePerNight)} ${LISTING_CONFIG.currency} total`;
+      text += ` · ${formatListingMoney(total, LISTING_CONFIG.currencySymbol, LISTING_CONFIG.pricePerNight)} ${LISTING_CONFIG.currency} est.`;
     }
     return text;
   }, [checkin, checkout]);
+
+  const datesUnavailable =
+    checkin && checkout && nightsBetween(checkin, checkout) > 0
+      ? rangesOverlap(checkin, checkout, blockedRanges)
+      : false;
 
   useEffect(() => {
     const root = rootRef.current?.closest(".listing-root");
@@ -55,24 +85,23 @@ export default function BookingsPage() {
     root.classList.toggle("nav-open", navOpen);
   }, [navOpen]);
 
-  function closeMobileNav() {
-    setNavOpen(false);
-  }
-
   useEffect(() => {
     if (!checkin || !checkout) return;
     const yearAhead = new Date(checkin);
     yearAhead.setFullYear(yearAhead.getFullYear() + 1);
-    const to = yearAhead.toISOString().slice(0, 10);
-    fetchBlockedRanges(checkin, to)
+    fetchBlockedRanges(checkin, yearAhead.toISOString().slice(0, 10))
       .then(setBlockedRanges)
       .catch(() => setBlockedRanges([]));
   }, [checkin, checkout]);
 
-  const datesUnavailable =
-    checkin && checkout && nightsBetween(checkin, checkout) > 0
-      ? rangesOverlap(checkin, checkout, blockedRanges)
-      : false;
+  function closeMobileNav() {
+    setNavOpen(false);
+  }
+
+  function openLightbox(index: number) {
+    setLightboxIndex(index);
+    setLightboxOpen(true);
+  }
 
   function showSuccess(body: string) {
     setSuccessBody(body);
@@ -86,13 +115,15 @@ export default function BookingsPage() {
     const data = new FormData(form);
     const inDate = String(data.get("checkin"));
     const outDate = String(data.get("checkout"));
+    const inTime = String(data.get("checkinTime"));
+    const outTime = String(data.get("checkoutTime"));
     const nights = nightsBetween(inDate, outDate);
     if (nights <= 0) {
       setFormError("Check-out must be after check-in.");
       return;
     }
     if (rangesOverlap(inDate, outDate, blockedRanges)) {
-      setFormError("Those dates are no longer available. Please choose different dates.");
+      setFormError("Those dates are no longer available.");
       return;
     }
 
@@ -103,50 +134,46 @@ export default function BookingsPage() {
         guestContact: String(data.get("contact")),
         checkIn: inDate,
         checkOut: outDate,
+        checkInTime: inTime,
+        checkOutTime: outTime,
         guests: Number(data.get("guests")),
         message: String(data.get("message") ?? ""),
       });
       const notify = reservation.notifications;
       const emailNotes: string[] = [];
-      if (notify?.hosts) {
-        emailNotes.push("Hosts have been notified by email.");
-      } else if (notify?.reason === "RESEND_NOT_CONFIGURED") {
+      if (notify?.hosts) emailNotes.push("Hosts notified by email.");
+      else if (notify?.reason === "RESEND_NOT_CONFIGURED") {
         emailNotes.push(
-          "Email is not configured on the server yet — your request is still saved.",
+          "Request saved — Resend is not configured on the API server (set RESEND_API_KEY and RESEND_FROM on the backend in Coolify, then redeploy).",
+        );
+      } else if (notify?.reason === "RESEND_SEND_FAILED") {
+        const detail = notify.errorDetail?.trim();
+        emailNotes.push(
+          detail
+            ? `Request saved — email could not be sent: ${detail}`
+            : "Request saved — email could not be sent (check API logs / Resend domain verification).",
         );
       }
-      if (notify?.guest) {
-        emailNotes.push("A confirmation was sent to your email address.");
-      } else if (!notify?.hosts) {
-        emailNotes.push("");
-      } else {
-        emailNotes.push(
-          "Add a valid email in the contact field to receive a confirmation copy.",
-        );
-      }
-      const body = [
-        `Booking received — ${LISTING_CONFIG.title}`,
-        "",
-        `Reference: ${reservation.id}`,
-        `Dates: ${reservation.checkIn} → ${reservation.checkOut}`,
-        `Guests: ${reservation.guests}`,
-        `Status: ${reservation.status}`,
-        "",
-        ...emailNotes,
-      ].join("\n");
-      showSuccess(body);
+      if (notify?.guest) emailNotes.push("Confirmation sent to your inbox.");
+      showSuccess(
+        [
+          `Booking received`,
+          "",
+          `Ref: ${reservation.id}`,
+          `${reservation.checkIn} from ${formatTime12(reservation.checkInTime)} → ${reservation.checkOut} by ${formatTime12(reservation.checkOutTime)} · ${reservation.guests} guests`,
+          "",
+          ...emailNotes,
+        ].join("\n"),
+      );
       form.reset();
       setCheckin("");
       setCheckout("");
     } catch (error) {
       const code = error instanceof Error ? error.message : "REQUEST_FAILED";
       if (code === "DATES_NOT_AVAILABLE") {
-        setFormError("Those dates just got booked. Please pick different dates.");
-        fetchBlockedRanges(inDate, outDate)
-          .then(setBlockedRanges)
-          .catch(() => undefined);
+        setFormError("Those dates were just booked. Please choose others.");
       } else {
-        setFormError("Could not submit your request. Please try again or contact the host.");
+        setFormError("Could not submit. Please try again.");
       }
     } finally {
       setSubmitting(false);
@@ -157,27 +184,27 @@ export default function BookingsPage() {
     ? { href: `mailto:${LISTING_CONFIG.hostEmail}`, label: LISTING_CONFIG.hostEmail }
     : { href: "#book", label: LISTING_CONFIG.hostPhoneDisplay };
 
-  const videoPreview = `https://drive.google.com/file/d/${LISTING_CONFIG.videoDriveId}/preview`;
-  const videoView = `https://drive.google.com/file/d/${LISTING_CONFIG.videoDriveId}/view?usp=sharing`;
+  const [img0, img1] = LISTING_IMAGES;
+  const videoIndex = LISTING_IMAGES.length;
 
   return (
-    <div ref={rootRef}>
+    <div ref={rootRef} className="listing-page">
       <header className="site-header">
         <a className="logo" href="/">
           Stay<span>Listed</span>
         </a>
         <nav className="nav" aria-label="Page sections">
           <a href="#gallery" onClick={closeMobileNav}>
-            Photos
+            Gallery
           </a>
-          <a href="#tour" onClick={closeMobileNav}>
-            Video tour
+          <a href="#about" onClick={closeMobileNav}>
+            About
           </a>
           <a href="#amenities" onClick={closeMobileNav}>
             Amenities
           </a>
           <a className="nav-cta" href="#book" onClick={closeMobileNav}>
-            Book
+            Reserve
           </a>
         </nav>
         <button
@@ -192,169 +219,173 @@ export default function BookingsPage() {
         </button>
       </header>
 
-      <main>
-        <section className="hero">
-          <div className="hero-copy">
+      <main className="listing-shell">
+        <section className="gallery-mosaic" id="gallery" aria-label="Photos and tour">
+          {img0 ? (
+            <button
+              type="button"
+              className="mosaic-cell mosaic-hero"
+              onClick={() => openLightbox(0)}
+              aria-label="View main photo"
+            >
+              <img src={img0.src} alt={img0.alt} />
+            </button>
+          ) : null}
+          {img1 ? (
+            <button
+              type="button"
+              className="mosaic-cell mosaic-side"
+              onClick={() => openLightbox(1)}
+              aria-label="View second photo"
+            >
+              <img src={img1.src} alt={img1.alt} />
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="mosaic-cell mosaic-video"
+            onClick={() => openLightbox(videoIndex)}
+            aria-label="Play video tour"
+          >
+            <img src={img1?.src ?? img0?.src} alt="" aria-hidden />
+            <span className="mosaic-play">
+              <span className="play-icon" aria-hidden>
+                ▶
+              </span>
+              Video tour
+            </span>
+          </button>
+          <button
+            type="button"
+            className="mosaic-show-all"
+            onClick={() => openLightbox(0)}
+          >
+            Show all photos &amp; video
+          </button>
+        </section>
+
+        <section className="listing-intro" id="about">
+          <div className="listing-intro-text">
             <p className="eyebrow">{LISTING_CONFIG.location}</p>
-            <h1>Calm, modern living — ready for your dates</h1>
+            <h1>{LISTING_CONFIG.title}</h1>
             <p className="lead">
-              Spacious lounge with sectional seating, blackout curtains, and cool
-              air when you need it. Watch the walkthrough below, then send a
-              booking request in one step.
+              A calm, furnished apartment with a generous lounge, cool air when you need it, and
+              a full video walkthrough. One home, one standard of care — book your dates below.
             </p>
-            <div className="hero-meta">
-              <div className="meta-pill">
-                <strong>{priceLabel}</strong>
-                <span>per night</span>
-              </div>
-              <div className="meta-pill">
-                <strong>{LISTING_CONFIG.maxGuests}</strong>
-                <span>guests max</span>
-              </div>
-              <div className="meta-pill">
-                <strong>Self check-in</strong>
-                <span>on approval</span>
-              </div>
-            </div>
-          </div>
-          <div className="hero-gallery" id="gallery">
-            <figure className="gallery-main">
-              <img
-                src="/listing/living-1.jpg"
-                alt="Bright living room with beige sectional sofa and TV"
-                width={1200}
-                height={900}
-              />
-            </figure>
-            <figure className="gallery-secondary">
-              <img
-                src="/listing/living-2.jpg"
-                alt="Living area view with air conditioning and curated decor"
-                width={800}
-                height={600}
-              />
-            </figure>
-          </div>
-        </section>
-
-        <section className="tour" id="tour">
-          <div className="section-head">
-            <h2>Video tour</h2>
-            <p>Full walkthrough of the apartment — same space as in the photos.</p>
-          </div>
-          <div className="video-wrap">
-            <iframe src={videoPreview} title="Apartment video tour" allow="autoplay" allowFullScreen />
-          </div>
-          <p className="video-fallback">
-            <a href={videoView} target="_blank" rel="noopener noreferrer">
-              Open tour in Google Drive
-            </a>{" "}
-            if the player does not load.
-          </p>
-        </section>
-
-        <div className="content-grid">
-          <section className="amenities" id="amenities">
-            <div className="section-head">
-              <h2>What you get</h2>
-              <p>Everything visible in the photos is included for your stay.</p>
-            </div>
-            <ul className="amenity-list">
-              <li>
-                <span className="icon" aria-hidden>
-                  ❄️
-                </span>
-                <div>
-                  <strong>Air conditioning</strong>
-                  <p>Wall-mounted unit for comfortable temperature year-round.</p>
-                </div>
-              </li>
-              <li>
-                <span className="icon" aria-hidden>
-                  📺
-                </span>
-                <div>
-                  <strong>Smart TV &amp; lounge</strong>
-                  <p>Large sectional sofa and wall-mounted TV in an uncluttered layout.</p>
-                </div>
-              </li>
-              <li>
-                <span className="icon" aria-hidden>
-                  🌙
-                </span>
-                <div>
-                  <strong>Blackout curtains</strong>
-                  <p>Floor-to-ceiling drapes for privacy and restful sleep.</p>
-                </div>
-              </li>
-              <li>
-                <span className="icon" aria-hidden>
-                  💻
-                </span>
-                <div>
-                  <strong>Work-friendly space</strong>
-                  <p>Room for a laptop on the chaise — ideal for remote days.</p>
-                </div>
-              </li>
-              <li>
-                <span className="icon" aria-hidden>
-                  ✨
-                </span>
-                <div>
-                  <strong>Clean &amp; minimal</strong>
-                  <p>Neutral palette, tiled floors, and thoughtful lighting.</p>
-                </div>
-              </li>
-              <li>
-                <span className="icon" aria-hidden>
-                  🔑
-                </span>
-                <div>
-                  <strong>Flexible booking</strong>
-                  <p>Send your dates; we confirm availability and check-in details.</p>
-                </div>
-              </li>
+            <ul className="listing-highlights">
+              <li>{priceLabel} / night</li>
+              <li>Up to {LISTING_CONFIG.maxGuests} guests</li>
+              <li>Instant availability check</li>
             </ul>
+          </div>
+          <div className="listing-intro-cta hide-desktop">
+            <a className="btn-primary" href="#book">
+              Check availability
+            </a>
+          </div>
+        </section>
 
-            <div className="house-rules">
-              <h3>Good to know</h3>
-              <ul>
-                <li>No smoking inside the apartment.</li>
-                <li>Quiet hours after 10&nbsp;p.m.</li>
-                <li>Photo ID may be required before arrival.</li>
+        <div className="listing-body">
+          <div className="listing-main">
+            <section className="story-card">
+              <h2>The space</h2>
+              <p>
+                Open living area with sectional seating, wall-mounted TV, and blackout curtains
+                across the windows. Tiled floors, uncluttered layout, and space to spread out with
+                a laptop — whether you&apos;re visiting for a weekend or staying a while.
+              </p>
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => openLightbox(videoIndex)}
+              >
+                Watch the video tour →
+              </button>
+            </section>
+
+            <section className="amenities-section" id="amenities">
+              <h2>Amenities</h2>
+              <ul className="amenity-grid">
+                {AMENITIES.map((a) => (
+                  <li key={a.title}>
+                    <span className="amenity-icon" aria-hidden>
+                      {a.icon}
+                    </span>
+                    <div>
+                      <strong>{a.title}</strong>
+                      <p>{a.text}</p>
+                    </div>
+                  </li>
+                ))}
               </ul>
-            </div>
-          </section>
+            </section>
+
+            <section className="house-rules">
+              <h2>House rules</h2>
+              <ul>
+                <li>No smoking inside.</li>
+                <li>Quiet hours from 10&nbsp;p.m.</li>
+                <li>Government ID may be required before arrival.</li>
+              </ul>
+            </section>
+          </div>
 
           <aside className="booking-panel" id="book">
             <div className="booking-card">
-              <p className="booking-price">
-                <span>{priceLabel}</span>
-                <small>per night</small>
-              </p>
+              <div className="booking-card-head">
+                <p className="booking-price">
+                  <span>{priceLabel}</span>
+                  <small>/ night</small>
+                </p>
+                <p className="booking-card-sub">You won&apos;t be charged yet</p>
+              </div>
               <form className="booking-form" onSubmit={onSubmit}>
-                <label>
-                  Check-in
-                  <input
-                    type="date"
-                    name="checkin"
-                    required
-                    min={TODAY}
-                    value={checkin}
-                    onChange={(e) => setCheckin(e.target.value)}
-                  />
-                </label>
-                <label>
-                  Check-out
-                  <input
-                    type="date"
-                    name="checkout"
-                    required
-                    min={checkin || TODAY}
-                    value={checkout}
-                    onChange={(e) => setCheckout(e.target.value)}
-                  />
-                </label>
+                <div className="booking-stay-grid">
+                  <label className="booking-stay-field">
+                    Check-in date
+                    <input
+                      type="date"
+                      name="checkin"
+                      required
+                      min={TODAY}
+                      value={checkin}
+                      onChange={(e) => setCheckin(e.target.value)}
+                    />
+                  </label>
+                  <label className="booking-stay-field">
+                    Check-in time
+                    <input
+                      type="time"
+                      name="checkinTime"
+                      required
+                      value={checkinTime}
+                      onChange={(e) => setCheckinTime(e.target.value)}
+                    />
+                    <span className="field-hint">Default 3:00 PM</span>
+                  </label>
+                  <label className="booking-stay-field">
+                    Check-out date
+                    <input
+                      type="date"
+                      name="checkout"
+                      required
+                      min={checkin || TODAY}
+                      value={checkout}
+                      onChange={(e) => setCheckout(e.target.value)}
+                    />
+                  </label>
+                  <label className="booking-stay-field">
+                    Check-out time
+                    <input
+                      type="time"
+                      name="checkoutTime"
+                      required
+                      value={checkoutTime}
+                      onChange={(e) => setCheckoutTime(e.target.value)}
+                    />
+                    <span className="field-hint">Default 12:00 PM</span>
+                  </label>
+                </div>
                 <label>
                   Guests
                   <select
@@ -370,34 +401,20 @@ export default function BookingsPage() {
                   </select>
                 </label>
                 <label>
-                  Your name
-                  <input
-                    type="text"
-                    name="name"
-                    autoComplete="name"
-                    required
-                    placeholder="Full name"
-                  />
+                  Full name
+                  <input type="text" name="name" autoComplete="name" required />
                 </label>
                 <label>
-                  Email (for confirmation)
-                  <input
-                    type="email"
-                    name="contact"
-                    required
-                    autoComplete="email"
-                    placeholder="you@example.com"
-                  />
+                  Email
+                  <input type="email" name="contact" required autoComplete="email" />
                 </label>
                 <label>
-                  Message <span className="optional">(optional)</span>
-                  <textarea name="message" rows={3} placeholder="Arrival time, special requests…" />
+                  Note <span className="optional">(optional)</span>
+                  <textarea name="message" rows={2} placeholder="Arrival time, questions…" />
                 </label>
-                {nightsSummary ? (
-                  <p className="nights-summary">{nightsSummary}</p>
-                ) : null}
+                {nightsSummary ? <p className="nights-summary">{nightsSummary}</p> : null}
                 {datesUnavailable ? (
-                  <p className="form-error">Those dates overlap an existing reservation.</p>
+                  <p className="form-error">Dates overlap an existing booking.</p>
                 ) : null}
                 {formError ? <p className="form-error">{formError}</p> : null}
                 <button
@@ -405,17 +422,23 @@ export default function BookingsPage() {
                   className="btn-primary"
                   disabled={submitting || datesUnavailable}
                 >
-                  {submitting ? "Submitting…" : "Request booking"}
+                  {submitting ? "Sending…" : "Request to book"}
                 </button>
-                <p className="form-note">
-                  Availability is checked instantly. Hosts are notified by email. No payment on this
-                  page.
-                </p>
               </form>
             </div>
           </aside>
         </div>
       </main>
+
+      <div className="mobile-book-bar hide-desktop">
+        <div>
+          <strong>{priceLabel}</strong>
+          <span>/ night</span>
+        </div>
+        <a className="btn-primary" href="#book">
+          Reserve
+        </a>
+      </div>
 
       <footer className="site-footer">
         <p>
@@ -423,9 +446,17 @@ export default function BookingsPage() {
         </p>
       </footer>
 
+      <MediaLightbox
+        items={MEDIA}
+        index={lightboxIndex}
+        open={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+        onIndexChange={setLightboxIndex}
+      />
+
       <dialog ref={dialogRef} className="dialog">
-        <p>Your reservation request was saved. Keep this reference for your records.</p>
-        <textarea readOnly rows={8} value={successBody} onChange={() => undefined} />
+        <h3 className="dialog-title">Request received</h3>
+        <textarea readOnly rows={6} value={successBody} onChange={() => undefined} />
         <button type="button" className="btn-primary" onClick={() => dialogRef.current?.close()}>
           Done
         </button>

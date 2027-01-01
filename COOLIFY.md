@@ -54,6 +54,26 @@ Important secrets:
 
 Never put signing keys in Postgres or the web service.
 
+### Apartment booking emails (Resend)
+
+Host and guest emails are sent **only from the backend** when a booking is created. The web app does not call Resend.
+
+On the **backend** service, set:
+
+```env
+BOOKING_NOTIFY_EMAILS=you@example.com,co-host@example.com
+RESEND_API_KEY=re_...
+RESEND_FROM=Bookings <notify@thegoodaccessoriescollections.com>
+BOOKINGS_ADMIN_PASSWORD=...
+```
+
+1. Create an API key at [Resend](https://resend.com).
+2. Add and verify the domain `thegoodaccessoriescollections.com` in Resend (DNS records Resend shows you).
+3. Use a **From** address on that verified domain (`RESEND_FROM`). Until the domain is verified, Resend rejects sends that use your custom address.
+4. Redeploy the **backend** after changing these variables. Local `.env` does not affect production until Coolify has the same values.
+
+After deploy, backend logs show `booking_email_not_ready` on startup if anything is missing. Sign in at `/bookings/admin` to see an email-config warning banner. Submit a test booking; the success message now reports Resend errors when a send fails.
+
 ## 4. Web service
 
 Repository root build context, Dockerfile:

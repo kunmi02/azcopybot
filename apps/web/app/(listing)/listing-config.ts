@@ -9,6 +9,8 @@ export const LISTING_CONFIG: {
   hostWhatsApp: string;
   hostPhoneDisplay: string;
   videoDriveId: string;
+  defaultCheckInTime: string;
+  defaultCheckOutTime: string;
 } = {
   title: "Modern furnished apartment",
   location: "Your city — update in listing-config.ts",
@@ -20,7 +22,19 @@ export const LISTING_CONFIG: {
   hostWhatsApp: "",
   hostPhoneDisplay: "your@email.com",
   videoDriveId: "1biBRZTTWV9boq1jDE543EntAwwtJDvS_",
+  defaultCheckInTime: "15:00",
+  defaultCheckOutTime: "12:00",
 };
+
+export function formatTime12(time24: string) {
+  const [hStr, mStr] = time24.split(":");
+  const h = Number(hStr);
+  const m = mStr ?? "00";
+  if (Number.isNaN(h)) return time24;
+  const suffix = h >= 12 ? "PM" : "AM";
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${m} ${suffix}`;
+}
 
 export function formatListingMoney(
   amount: number,

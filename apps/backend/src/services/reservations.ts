@@ -5,12 +5,18 @@ import type { Database } from "../db.js";
 import { notifyBookingCreated } from "./booking-notify.js";
 
 const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const DEFAULT_CHECK_IN_TIME = "15:00";
+const DEFAULT_CHECK_OUT_TIME = "12:00";
 
 const createSchema = z.object({
   guestName: z.string().trim().min(2).max(120),
   guestContact: z.string().trim().min(3).max(200),
   checkIn: z.string().regex(dateRe),
   checkOut: z.string().regex(dateRe),
+  checkInTime: z.string().regex(timeRe).default(DEFAULT_CHECK_IN_TIME),
+  checkOutTime: z.string().regex(timeRe).default(DEFAULT_CHECK_OUT_TIME),
   guests: z.coerce.number().int().min(1).max(20),
   message: z.string().trim().max(2000).optional(),
 });
@@ -35,8 +41,16 @@ export function createReservationService(
       if (!parsed.success) {
         throw Object.assign(new Error("INVALID_REQUEST"), { statusCode: 400 });
       }
-      const { guestName, guestContact, checkIn, checkOut, guests, message } =
-        parsed.data;
+      const {
+        guestName,
+        guestContact,
+        checkIn,
+        checkOut,
+        checkInTime,
+        checkOutTime,
+        guests,
+        message,
+      } = parsed.data;
 
       if (checkOut <= checkIn) {
         throw Object.assign(new Error("CHECKOUT_MUST_BE_AFTER_CHECKIN"), {
@@ -55,6 +69,8 @@ export function createReservationService(
         guestContact,
         checkIn,
         checkOut,
+        checkInTime,
+        checkOutTime,
         guests,
         message: message?.trim() ? message.trim() : null,
       });
@@ -67,6 +83,7 @@ export function createReservationService(
         hosts: boolean;
         guest: boolean;
         reason?: string;
+        errorDetail?: string;
       } = { hosts: false, guest: false };
       try {
         notifications = await notifyBookingCreated(
@@ -80,6 +97,7 @@ export function createReservationService(
           "booking_notify_failed",
         );
         notifications.reason = "RESEND_SEND_FAILED";
+        notifications.errorDetail = String(error).slice(0, 300);
       }
 
       return {
@@ -124,6 +142,8 @@ function publicReservation(row: any) {
     guestContact: row.guest_contact,
     checkIn: String(row.check_in).slice(0, 10),
     checkOut: String(row.check_out).slice(0, 10),
+    checkInTime: String(row.check_in_time ?? DEFAULT_CHECK_IN_TIME),
+    checkOutTime: String(row.check_out_time ?? DEFAULT_CHECK_OUT_TIME),
     guests: Number(row.guests),
     message: row.message ?? null,
     status: row.status,

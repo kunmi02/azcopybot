@@ -20,6 +20,7 @@ import type { HealthService } from "./services/health.js";
 import type { RetryExecutionService } from "./services/retry.js";
 import type { SourcingService } from "./services/sourcing.js";
 import type { MarketSignalService } from "./services/market-signals.js";
+import { bookingEmailConfigStatus } from "./services/booking-notify.js";
 import { createReservationService } from "./services/reservations.js";
 import {
   issueBookingsAdminToken,
@@ -699,6 +700,11 @@ export async function buildApi(
     const limit = Number((req.query as any)?.limit ?? 200);
     const items = await reservations.listAll(limit);
     return { reservations: items };
+  });
+
+  app.get("/api/bookings/admin/email-status", async (req) => {
+    requireBookingsAdmin(req, config);
+    return { email: bookingEmailConfigStatus(config) };
   });
 
   app.patch("/api/bookings/admin/reservations/:id", async (req, reply) => {

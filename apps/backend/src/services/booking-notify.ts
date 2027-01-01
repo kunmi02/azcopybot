@@ -6,11 +6,31 @@ export type ReservationRow = {
   guest_contact: string;
   check_in: string | Date;
   check_out: string | Date;
+  check_in_time?: string | null;
+  check_out_time?: string | null;
   guests: number;
   message: string | null;
   status: string;
   created_at: string | Date;
 };
+
+function formatTime12(time24: string) {
+  const [hStr, mStr] = time24.split(":");
+  const h = Number(hStr);
+  const m = mStr ?? "00";
+  if (Number.isNaN(h)) return time24;
+  const suffix = h >= 12 ? "PM" : "AM";
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${m} ${suffix}`;
+}
+
+function stayLabel(reservation: ReservationRow) {
+  const checkIn = formatDate(reservation.check_in);
+  const checkOut = formatDate(reservation.check_out);
+  const inTime = formatTime12(String(reservation.check_in_time ?? "15:00"));
+  const outTime = formatTime12(String(reservation.check_out_time ?? "12:00"));
+  return `${checkIn} from ${inTime} → ${checkOut} by ${outTime}`;
+}
 
 const RESEND_API_URL = "https://api.resend.com/emails";
 
@@ -18,7 +38,44 @@ export type BookingNotifyResult = {
   hosts: boolean;
   guest: boolean;
   reason?: string;
+  /** Sanitized Resend error text for admins / booking UI (no secrets). */
+  errorDetail?: string;
 };
+
+export type BookingEmailConfigStatus = {
+  hostRecipients: number;
+  resendApiKeySet: boolean;
+  resendFrom: string | null;
+  ready: boolean;
+};
+
+export function bookingEmailConfigStatus(
+  config: AppConfig,
+): BookingEmailConfigStatus {
+  const apiKey = config.RESEND_API_KEY?.trim();
+  const from = config.RESEND_FROM?.trim() || null;
+  const hostRecipients = config.bookingNotifyEmails.length;
+  return {
+    hostRecipients,
+    resendApiKeySet: Boolean(apiKey),
+    resendFrom: from,
+    ready: hostRecipients > 0 && Boolean(apiKey) && Boolean(from),
+  };
+}
+
+function resendErrorDetail(error: unknown): string | undefined {
+  const text = String(error);
+  const jsonStart = text.indexOf("{");
+  if (jsonStart >= 0) {
+    try {
+      const parsed = JSON.parse(text.slice(jsonStart)) as { message?: string };
+      if (parsed.message?.trim()) return parsed.message.trim().slice(0, 300);
+    } catch {
+      // fall through
+    }
+  }
+  return text.slice(0, 300);
+}
 
 function formatDate(value: string | Date) {
   const text = value instanceof Date ? value.toISOString() : String(value);
@@ -59,7 +116,7 @@ function buildHostEmail(reservation: ReservationRow) {
     "",
     `Guest: ${reservation.guest_name}`,
     `Contact: ${reservation.guest_contact}`,
-    `Dates: ${checkIn} → ${checkOut}`,
+    `Stay: ${stayLabel(reservation)}`,
     `Guests: ${reservation.guests}`,
     `Status: ${reservation.status}`,
     `Reservation ID: ${reservation.id}`,
@@ -80,7 +137,7 @@ function buildGuestEmail(reservation: ReservationRow) {
     "Thank you — your stay request is saved. The hosts will review it and contact you to confirm check-in details.",
     "",
     `Reference: ${reservation.id}`,
-    `Dates: ${checkIn} → ${checkOut}`,
+    `Stay: ${stayLabel(reservation)}`,
     `Guests: ${reservation.guests}`,
     `Status: ${reservation.status}`,
     "",
@@ -138,15 +195,29 @@ export async function notifyBookingCreated(
   const result: BookingNotifyResult = { hosts: false, guest: false };
 
   const hostMail = buildHostEmail(reservation);
-  await sendResend(
-    apiKey,
-    from,
-    hosts,
-    hostMail.subject,
-    hostMail.text,
-    hostMail.html,
-  );
-  result.hosts = true;
+  try {
+    await sendResend(
+      apiKey,
+      from,
+      hosts,
+      hostMail.subject,
+      hostMail.text,
+      hostMail.html,
+    );
+    result.hosts = true;
+  } catch (error) {
+    result.reason = "RESEND_SEND_FAILED";
+    result.errorDetail = resendErrorDetail(error);
+    log.warn(
+      {
+        error: String(error),
+        reservationId: reservation.id,
+        errorDetail: result.errorDetail,
+      },
+      "booking_host_email_failed",
+    );
+    return result;
+  }
 
   const guestEmail = parseGuestEmail(reservation.guest_contact);
   if (guestEmail) {
@@ -162,10 +233,17 @@ export async function notifyBookingCreated(
       );
       result.guest = true;
     } catch (error) {
+      const detail = resendErrorDetail(error);
       log.warn(
-        { error: String(error), guestEmail, reservationId: reservation.id },
+        {
+          error: String(error),
+          guestEmail,
+          reservationId: reservation.id,
+          errorDetail: detail,
+        },
         "booking_guest_email_failed",
       );
+      if (!result.errorDetail && detail) result.errorDetail = detail;
     }
   } else {
     log.warn(

@@ -24,8 +24,17 @@ import {
   HeliusEarlyBuyerSource,
   NoopEarlyBuyerSource,
 } from "./sources/helius.js";
+import { bookingEmailConfigStatus } from "./services/booking-notify.js";
 
 const config = loadConfig();
+const bookingEmail = bookingEmailConfigStatus(config);
+if (!bookingEmail.ready) {
+  console.warn("booking_email_not_ready", {
+    hostRecipients: bookingEmail.hostRecipients,
+    resendApiKeySet: bookingEmail.resendApiKeySet,
+    resendFromSet: Boolean(bookingEmail.resendFrom),
+  });
+}
 const db = new Database(config.DATABASE_URL);
 await db.migrate();
 

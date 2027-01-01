@@ -13,6 +13,8 @@ export type Reservation = {
   guestContact: string;
   checkIn: string;
   checkOut: string;
+  checkInTime: string;
+  checkOutTime: string;
   guests: number;
   message: string | null;
   status: string;
@@ -22,6 +24,7 @@ export type Reservation = {
     hosts: boolean;
     guest: boolean;
     reason?: string;
+    errorDetail?: string;
   };
 };
 
@@ -47,6 +50,8 @@ export async function createBooking(input: {
   guestContact: string;
   checkIn: string;
   checkOut: string;
+  checkInTime: string;
+  checkOutTime: string;
   guests: number;
   message?: string;
 }) {
@@ -110,9 +115,21 @@ async function adminFetch(path: string, init?: RequestInit) {
   return data;
 }
 
+export type BookingEmailConfigStatus = {
+  hostRecipients: number;
+  resendApiKeySet: boolean;
+  resendFrom: string | null;
+  ready: boolean;
+};
+
 export async function fetchAdminReservations() {
   const data = await adminFetch("/api/bookings/admin/reservations");
   return data.reservations as Reservation[];
+}
+
+export async function fetchAdminEmailStatus() {
+  const data = await adminFetch("/api/bookings/admin/email-status");
+  return data.email as BookingEmailConfigStatus;
 }
 
 export async function updateReservationStatus(

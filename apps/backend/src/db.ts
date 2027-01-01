@@ -461,6 +461,15 @@ export class Database {
       CREATE INDEX IF NOT EXISTS reservations_created_idx
         ON reservations (created_at DESC);
     `);
+    await this.pool.query(
+      `ALTER TABLE reservations ADD COLUMN IF NOT EXISTS check_in_time TEXT NOT NULL DEFAULT '15:00'`,
+    );
+    await this.pool.query(
+      `ALTER TABLE reservations ADD COLUMN IF NOT EXISTS check_out_time TEXT NOT NULL DEFAULT '12:00'`,
+    );
+    await this.pool.query(
+      `ALTER TABLE reservations ALTER COLUMN check_out_time SET DEFAULT '12:00'`,
+    );
   }
 
   async listActiveReservationOverlaps(checkIn: string, checkOut: string) {
@@ -503,6 +512,8 @@ export class Database {
     guestContact: string;
     checkIn: string;
     checkOut: string;
+    checkInTime: string;
+    checkOutTime: string;
     guests: number;
     message: string | null;
   }) {
@@ -527,9 +538,10 @@ export class Database {
       const { rows } = await client.query(
         `
         INSERT INTO reservations(
-          id, guest_name, guest_contact, check_in, check_out, guests, message
+          id, guest_name, guest_contact, check_in, check_out,
+          check_in_time, check_out_time, guests, message
         )
-        VALUES ($1,$2,$3,$4::date,$5::date,$6,$7)
+        VALUES ($1,$2,$3,$4::date,$5::date,$6,$7,$8,$9)
         RETURNING *
       `,
         [
@@ -538,6 +550,8 @@ export class Database {
           input.guestContact,
           input.checkIn,
           input.checkOut,
+          input.checkInTime,
+          input.checkOutTime,
           input.guests,
           input.message,
         ],

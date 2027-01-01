@@ -4,9 +4,11 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import {
   adminLogin,
   clearAdminToken,
+  fetchAdminEmailStatus,
   fetchAdminReservations,
   getAdminToken,
   updateReservationStatus,
+  type BookingEmailConfigStatus,
   type Reservation,
 } from "../../bookings-api";
 
@@ -24,13 +26,20 @@ export default function BookingsAdminPage() {
   const [loading, setLoading] = useState(false);
   const [items, setItems] = useState<Reservation[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [emailStatus, setEmailStatus] = useState<BookingEmailConfigStatus | null>(
+    null,
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const rows = await fetchAdminReservations();
+      const [rows, email] = await Promise.all([
+        fetchAdminReservations(),
+        fetchAdminEmailStatus(),
+      ]);
       setItems(rows);
+      setEmailStatus(email);
       setAuthenticated(true);
     } catch (error) {
       const message = error instanceof Error ? error.message : "LOAD_FAILED";
@@ -133,6 +142,17 @@ export default function BookingsAdminPage() {
 
       {loadError ? <p className="form-error">{loadError}</p> : null}
 
+      {emailStatus && !emailStatus.ready ? (
+        <p className="form-error" style={{ maxWidth: "52rem" }}>
+          Email alerts are not ready on the API server:{" "}
+          {!emailStatus.resendApiKeySet ? "RESEND_API_KEY missing. " : null}
+          {!emailStatus.resendFrom ? "RESEND_FROM missing. " : null}
+          {emailStatus.hostRecipients === 0 ? "BOOKING_NOTIFY_EMAILS empty. " : null}
+          Set these on the <strong>backend</strong> service in Coolify (not the web app), verify your domain
+          in Resend, then redeploy the backend.
+        </p>
+      ) : null}
+
       <div className="admin-table-wrap">
         <table className="admin-table">
           <thead>
@@ -164,7 +184,11 @@ export default function BookingsAdminPage() {
                   </td>
                   <td>{row.guestContact}</td>
                   <td>
-                    {row.checkIn} → {row.checkOut}
+                    {row.checkIn}
+                    {row.checkInTime ? ` from ${row.checkInTime}` : ""}
+                    <br />
+                    → {row.checkOut}
+                    {row.checkOutTime ? ` by ${row.checkOutTime}` : ""}
                   </td>
                   <td>{row.guests}</td>
                   <td>
