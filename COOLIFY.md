@@ -74,7 +74,9 @@ On the **backend**:
 PUBLIC_APP_URL=https://thegoodaccessoriescollections.com,https://www.thegoodaccessoriescollections.com
 ```
 
-`PUBLIC_APP_URL` controls CORS: browser calls from the site to `https://api.thegoodaccessoriescollections.com` only work when the site origin is listed here. **Rebuild and redeploy the web service** after changing `NEXT_PUBLIC_API_URL`.
+`PUBLIC_APP_URL` controls CORS for the **CopyBot** dashboard (`/copybot`), which calls `https://api.thegoodaccessoriescollections.com` directly. **Bookings** use same-origin `/api/bookings/...` on the web app (Next.js proxies to the API).
+
+**Rebuild and redeploy the web service** after changing `NEXT_PUBLIC_API_URL` (rewrites are compiled at build time).
 
 ## 5. Telegram
 

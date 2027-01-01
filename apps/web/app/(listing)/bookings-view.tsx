@@ -55,6 +55,10 @@ export default function BookingsPage() {
     root.classList.toggle("nav-open", navOpen);
   }, [navOpen]);
 
+  function closeMobileNav() {
+    setNavOpen(false);
+  }
+
   useEffect(() => {
     if (!checkin || !checkout) return;
     const yearAhead = new Date(checkin);
@@ -145,17 +149,23 @@ export default function BookingsPage() {
           Stay<span>Listed</span>
         </a>
         <nav className="nav" aria-label="Page sections">
-          <a href="#gallery">Photos</a>
-          <a href="#tour">Video tour</a>
-          <a href="#amenities">Amenities</a>
-          <a className="nav-cta" href="#book">
+          <a href="#gallery" onClick={closeMobileNav}>
+            Photos
+          </a>
+          <a href="#tour" onClick={closeMobileNav}>
+            Video tour
+          </a>
+          <a href="#amenities" onClick={closeMobileNav}>
+            Amenities
+          </a>
+          <a className="nav-cta" href="#book" onClick={closeMobileNav}>
             Book
           </a>
         </nav>
         <button
           type="button"
           className="menu-toggle"
-          aria-label="Open menu"
+          aria-label={navOpen ? "Close menu" : "Open menu"}
           aria-expanded={navOpen}
           onClick={() => setNavOpen((o) => !o)}
         >

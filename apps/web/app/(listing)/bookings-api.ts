@@ -1,4 +1,5 @@
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+// Same-origin requests; Next.js rewrites `/api/bookings/*` to the real API (next.config.ts).
+const API = "";
 
 export type BlockedRange = {
   checkIn: string;

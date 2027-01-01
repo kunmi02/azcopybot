@@ -41,6 +41,7 @@ export async function buildApi(
 ) {
   const app = Fastify({ logger: true });
   const allowedWebOrigins = new Set(config.publicAppUrls);
+
   await app.register(cors, {
     origin: (origin, callback) => {
       if (!origin) {
@@ -51,6 +52,7 @@ export async function buildApi(
     },
     credentials: true,
     allowedHeaders: ["content-type", "authorization"],
+    methods: ["GET", "POST", "PATCH", "OPTIONS"],
   });
 
   const reservations = createReservationService(db, config, app.log);
