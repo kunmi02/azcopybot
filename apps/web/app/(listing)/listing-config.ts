@@ -17,7 +17,7 @@ export const LISTING_CONFIG: {
   pricePerNight: 0,
   currency: "USD",
   currencySymbol: "$",
-  maxGuests: 4,
+  maxGuests: 2,
   hostEmail: "",
   hostWhatsApp: "",
   hostPhoneDisplay: "your@email.com",

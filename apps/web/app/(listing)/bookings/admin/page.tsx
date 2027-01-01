@@ -147,7 +147,6 @@ export default function BookingsAdminPage() {
           Email alerts are not ready on the API server:{" "}
           {!emailStatus.resendApiKeySet ? "RESEND_API_KEY missing. " : null}
           {!emailStatus.resendFrom ? "RESEND_FROM missing. " : null}
-          {emailStatus.hostRecipients === 0 ? "BOOKING_NOTIFY_EMAILS empty. " : null}
           Set these on the <strong>backend</strong> service in Coolify (not the web app), verify your domain
           in Resend, then redeploy the backend.
         </p>

@@ -17,7 +17,7 @@ const createSchema = z.object({
   checkOut: z.string().regex(dateRe),
   checkInTime: z.string().regex(timeRe).default(DEFAULT_CHECK_IN_TIME),
   checkOutTime: z.string().regex(timeRe).default(DEFAULT_CHECK_OUT_TIME),
-  guests: z.coerce.number().int().min(1).max(20),
+  guests: z.coerce.number().int().min(1).max(2),
   message: z.string().trim().max(2000).optional(),
 });
 

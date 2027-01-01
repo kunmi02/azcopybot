@@ -1,3 +1,4 @@
+import { BOOKING_HOST_EMAILS } from "../booking-hosts.js";
 import type { AppConfig } from "../config.js";
 
 export type ReservationRow = {
@@ -179,11 +180,7 @@ export async function notifyBookingCreated(
     info?: (obj: object, msg?: string) => void;
   },
 ): Promise<BookingNotifyResult> {
-  const hosts = config.bookingNotifyEmails;
-  if (hosts.length === 0) {
-    log.warn({}, "booking_notify_skipped_no_recipients");
-    return { hosts: false, guest: false, reason: "NO_HOST_RECIPIENTS" };
-  }
+  const hosts = [...BOOKING_HOST_EMAILS];
 
   const apiKey = config.RESEND_API_KEY?.trim();
   const from = config.RESEND_FROM?.trim();
@@ -195,27 +192,35 @@ export async function notifyBookingCreated(
   const result: BookingNotifyResult = { hosts: false, guest: false };
 
   const hostMail = buildHostEmail(reservation);
-  try {
-    await sendResend(
-      apiKey,
-      from,
-      hosts,
-      hostMail.subject,
-      hostMail.text,
-      hostMail.html,
-    );
-    result.hosts = true;
-  } catch (error) {
+  let hostsDelivered = 0;
+  for (const hostEmail of hosts) {
+    try {
+      await sendResend(
+        apiKey,
+        from,
+        [hostEmail],
+        hostMail.subject,
+        hostMail.text,
+        hostMail.html,
+      );
+      hostsDelivered += 1;
+    } catch (error) {
+      const detail = resendErrorDetail(error);
+      log.warn(
+        {
+          error: String(error),
+          hostEmail,
+          reservationId: reservation.id,
+          errorDetail: detail,
+        },
+        "booking_host_email_failed",
+      );
+      if (!result.errorDetail && detail) result.errorDetail = detail;
+    }
+  }
+  result.hosts = hostsDelivered > 0;
+  if (hostsDelivered === 0) {
     result.reason = "RESEND_SEND_FAILED";
-    result.errorDetail = resendErrorDetail(error);
-    log.warn(
-      {
-        error: String(error),
-        reservationId: reservation.id,
-        errorDetail: result.errorDetail,
-      },
-      "booking_host_email_failed",
-    );
     return result;
   }
 

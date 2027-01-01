@@ -61,11 +61,12 @@ Host and guest emails are sent **only from the backend** when a booking is creat
 On the **backend** service, set:
 
 ```env
-BOOKING_NOTIFY_EMAILS=you@example.com,co-host@example.com
 RESEND_API_KEY=re_...
 RESEND_FROM=Bookings <notify@thegoodaccessoriescollections.com>
 BOOKINGS_ADMIN_PASSWORD=...
 ```
+
+Host notification addresses are **hardcoded** in `apps/backend/src/booking-hosts.ts` (edit in git and redeploy the backend to change them).
 
 1. Create an API key at [Resend](https://resend.com).
 2. Add and verify the domain `thegoodaccessoriescollections.com` in Resend (DNS records Resend shows you).

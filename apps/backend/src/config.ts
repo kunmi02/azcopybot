@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BOOKING_HOST_EMAILS } from "./booking-hosts.js";
 
 const boolEnv = z.preprocess((value) => {
   if (typeof value !== "string") return value;
@@ -40,9 +41,6 @@ const envSchema = z.object({
   SOURCING_MAX_AGE_HOURS: z.coerce.number().int().positive().default(48),
   SOURCING_MIN_PEAK_MULTIPLE: z.coerce.number().positive().default(2),
   BOOTSTRAP_USERS_JSON: z.string().default("[]"),
-  BOOKING_NOTIFY_EMAILS: z
-    .string()
-    .default("azeezakinkunmio2@gmail.com,muminfad@gmail.com"),
   BOOKINGS_ADMIN_PASSWORD: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
   RESEND_FROM: z.string().optional(),
@@ -69,9 +67,7 @@ export function loadConfig() {
     )
     .parse(JSON.parse(env.BOOTSTRAP_USERS_JSON));
 
-  const bookingNotifyEmails = env.BOOKING_NOTIFY_EMAILS.split(",")
-    .map((v) => v.trim())
-    .filter(Boolean);
+  const bookingNotifyEmails = [...BOOKING_HOST_EMAILS];
 
   const publicAppUrls = env.PUBLIC_APP_URL.split(",")
     .map((v) => v.trim())

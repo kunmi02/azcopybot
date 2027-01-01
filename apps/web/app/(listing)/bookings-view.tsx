@@ -220,50 +220,6 @@ export default function BookingsPage() {
       </header>
 
       <main className="listing-shell">
-        <section className="gallery-mosaic" id="gallery" aria-label="Photos and tour">
-          {img0 ? (
-            <button
-              type="button"
-              className="mosaic-cell mosaic-hero"
-              onClick={() => openLightbox(0)}
-              aria-label="View main photo"
-            >
-              <img src={img0.src} alt={img0.alt} />
-            </button>
-          ) : null}
-          {img1 ? (
-            <button
-              type="button"
-              className="mosaic-cell mosaic-side"
-              onClick={() => openLightbox(1)}
-              aria-label="View second photo"
-            >
-              <img src={img1.src} alt={img1.alt} />
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="mosaic-cell mosaic-video"
-            onClick={() => openLightbox(videoIndex)}
-            aria-label="Play video tour"
-          >
-            <img src={img1?.src ?? img0?.src} alt="" aria-hidden />
-            <span className="mosaic-play">
-              <span className="play-icon" aria-hidden>
-                ▶
-              </span>
-              Video tour
-            </span>
-          </button>
-          <button
-            type="button"
-            className="mosaic-show-all"
-            onClick={() => openLightbox(0)}
-          >
-            Show all photos &amp; video
-          </button>
-        </section>
-
         <section className="listing-intro" id="about">
           <div className="listing-intro-text">
             <p className="eyebrow">{LISTING_CONFIG.location}</p>
@@ -283,6 +239,80 @@ export default function BookingsPage() {
               Check availability
             </a>
           </div>
+        </section>
+
+        <section className="gallery-hero" id="gallery" aria-label="Photos and tour">
+          <div className="gallery-hero-grid">
+            <button
+              type="button"
+              className={
+                lightboxIndex === videoIndex
+                  ? "gallery-hero-main gallery-hero-main-video"
+                  : "gallery-hero-main"
+              }
+              onClick={() => openLightbox(lightboxIndex)}
+              aria-label="Open full-size gallery"
+            >
+              <img
+                src={
+                  lightboxIndex < LISTING_IMAGES.length
+                    ? LISTING_IMAGES[lightboxIndex]!.src
+                    : (img1?.src ?? img0?.src ?? "")
+                }
+                alt={
+                  lightboxIndex < LISTING_IMAGES.length
+                    ? LISTING_IMAGES[lightboxIndex]!.alt
+                    : "Video tour preview"
+                }
+              />
+              {lightboxIndex === videoIndex ? (
+                <span className="gallery-hero-play" aria-hidden>
+                  ▶ Video tour
+                </span>
+              ) : null}
+            </button>
+            <h2 className="visually-hidden">Photo thumbnails</h2>
+            <ul className="gallery-hero-thumbs">
+              {LISTING_IMAGES.map((image, index) => (
+                <li key={image.src}>
+                  <button
+                    type="button"
+                    className={
+                      index === lightboxIndex ? "gallery-thumb is-active" : "gallery-thumb"
+                    }
+                    onClick={() => openLightbox(index)}
+                    aria-label={`View photo ${index + 1}`}
+                  >
+                    <img src={image.src} alt="" />
+                  </button>
+                </li>
+              ))}
+              <li>
+                <button
+                  type="button"
+                  className={
+                    lightboxIndex === videoIndex
+                      ? "gallery-thumb gallery-thumb-video is-active"
+                      : "gallery-thumb gallery-thumb-video"
+                  }
+                  onClick={() => openLightbox(videoIndex)}
+                  aria-label="Play video tour"
+                >
+                  <img src={img1?.src ?? img0?.src} alt="" aria-hidden />
+                  <span className="gallery-thumb-play" aria-hidden>
+                    ▶
+                  </span>
+                </button>
+              </li>
+            </ul>
+          </div>
+          <button
+            type="button"
+            className="gallery-show-all"
+            onClick={() => openLightbox(0)}
+          >
+            Show all photos &amp; video
+          </button>
         </section>
 
         <div className="listing-body">
@@ -396,8 +426,6 @@ export default function BookingsPage() {
                   >
                     <option value="1">1 guest</option>
                     <option value="2">2 guests</option>
-                    <option value="3">3 guests</option>
-                    <option value="4">4 guests</option>
                   </select>
                 </label>
                 <label>
