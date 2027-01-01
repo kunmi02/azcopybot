@@ -22,6 +22,7 @@ export default function BookingsAdminPage() {
   const [tokenReady, setTokenReady] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [items, setItems] = useState<Reservation[]>([]);
@@ -103,13 +104,49 @@ export default function BookingsAdminPage() {
           </p>
           <label>
             Admin password
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="current-password"
-            />
+            <span className="password-field">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                autoComplete="current-password"
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? (
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+                    <path
+                      d="M3.27 3.27 20.73 20.73M10.58 10.58a2 2 0 0 0 2.83 2.83M9.88 9.88A3 3 0 0 1 12 9c1.66 0 3 1.34 3 3 0 .4-.08.78-.22 1.12M6.1 6.1C4.22 7.39 2.77 9.4 2 12c1.73 4.39 6 7.5 10 7.5 1.55 0 3.03-.37 4.36-1.03M14.12 14.12A3 3 0 0 1 12 15c-1.66 0-3-1.34-3-3 0-.54.14-1.04.39-1.48"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M12 5c4 0 7.73 2.11 9.56 5.5a10.7 10.7 0 0 1-2.01 2.72"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                ) : (
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+                    <path
+                      d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                    />
+                    <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.75" />
+                  </svg>
+                )}
+              </button>
+            </span>
           </label>
           {loginError ? <p className="form-error">{loginError}</p> : null}
           <button type="submit" className="btn-primary" disabled={loading}>

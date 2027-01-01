@@ -8,6 +8,7 @@ import {
   type BlockedRange,
 } from "./bookings-api";
 import {
+  BOOKING_TIME_OPTIONS,
   LISTING_CONFIG,
   formatListingMoney,
   formatTime12,
@@ -28,6 +29,11 @@ const VIDEO = {
 const MEDIA = buildListingMedia(VIDEO);
 
 const AMENITIES = [
+  {
+    icon: "🍳",
+    title: "Equipped kitchen",
+    text: "Pots, pans, utensils, plates, glasses, and cutlery — everything you need to shop and prepare your own meals.",
+  },
   { icon: "❄️", title: "Air conditioning", text: "Wall-mounted unit, year-round comfort." },
   { icon: "📺", title: "Smart TV & lounge", text: "Sectional sofa and wall-mounted TV." },
   { icon: "🌙", title: "Blackout curtains", text: "Floor-to-ceiling drapes for deep sleep." },
@@ -384,14 +390,19 @@ export default function BookingsPage() {
                   </label>
                   <label className="booking-stay-field">
                     Check-in time
-                    <input
-                      type="time"
+                    <select
                       name="checkinTime"
                       required
                       value={checkinTime}
                       onChange={(e) => setCheckinTime(e.target.value)}
-                    />
-                    <span className="field-hint">Default 3:00 PM</span>
+                    >
+                      {BOOKING_TIME_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="field-hint">Standard 3:00 PM</span>
                   </label>
                   <label className="booking-stay-field">
                     Check-out date
@@ -406,26 +417,37 @@ export default function BookingsPage() {
                   </label>
                   <label className="booking-stay-field">
                     Check-out time
-                    <input
-                      type="time"
+                    <select
                       name="checkoutTime"
                       required
                       value={checkoutTime}
                       onChange={(e) => setCheckoutTime(e.target.value)}
-                    />
-                    <span className="field-hint">Default 12:00 PM</span>
+                    >
+                      {BOOKING_TIME_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="field-hint">Standard 12:00 PM</span>
                   </label>
                 </div>
                 <label>
-                  Guests
+                  Guests <span className="optional">(max {LISTING_CONFIG.maxGuests})</span>
                   <select
                     name="guests"
                     required
                     value={guests}
                     onChange={(e) => setGuests(e.target.value)}
                   >
-                    <option value="1">1 guest</option>
-                    <option value="2">2 guests</option>
+                    {Array.from({ length: LISTING_CONFIG.maxGuests }, (_, i) => {
+                      const n = i + 1;
+                      return (
+                        <option key={n} value={n}>
+                          {n} guest{n === 1 ? "" : "s"}
+                        </option>
+                      );
+                    })}
                   </select>
                 </label>
                 <label>

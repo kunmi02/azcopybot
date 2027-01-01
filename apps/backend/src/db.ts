@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import pg from "pg";
+import { MAX_BOOKING_GUESTS } from "./booking-limits.js";
 import type {
   CopyConfig,
   EntryKind,
@@ -469,6 +470,12 @@ export class Database {
     );
     await this.pool.query(
       `ALTER TABLE reservations ALTER COLUMN check_out_time SET DEFAULT '12:00'`,
+    );
+    await this.pool.query(
+      `ALTER TABLE reservations DROP CONSTRAINT IF EXISTS reservations_guests_check`,
+    );
+    await this.pool.query(
+      `ALTER TABLE reservations ADD CONSTRAINT reservations_guests_check CHECK (guests > 0 AND guests <= ${MAX_BOOKING_GUESTS})`,
     );
   }
 

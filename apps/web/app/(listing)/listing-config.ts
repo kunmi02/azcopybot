@@ -29,12 +29,26 @@ export const LISTING_CONFIG: {
 export function formatTime12(time24: string) {
   const [hStr, mStr] = time24.split(":");
   const h = Number(hStr);
-  const m = mStr ?? "00";
+  const min = (mStr ?? "00").slice(0, 2);
   if (Number.isNaN(h)) return time24;
   const suffix = h >= 12 ? "PM" : "AM";
   const hour12 = h % 12 === 0 ? 12 : h % 12;
-  return `${hour12}:${m} ${suffix}`;
+  return `${hour12}:${min} ${suffix}`;
 }
+
+/** Hourly steps for booking time selects (no seconds). */
+export function buildBookingTimeOptions(stepMinutes = 60) {
+  const options: { value: string; label: string }[] = [];
+  for (let total = 0; total < 24 * 60; total += stepMinutes) {
+    const h = Math.floor(total / 60);
+    const m = total % 60;
+    const value = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    options.push({ value, label: formatTime12(value) });
+  }
+  return options;
+}
+
+export const BOOKING_TIME_OPTIONS = buildBookingTimeOptions(60);
 
 export function formatListingMoney(
   amount: number,

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { AppConfig } from "../config.js";
 import type { Database } from "../db.js";
+import { MAX_BOOKING_GUESTS } from "../booking-limits.js";
 import { notifyBookingCreated } from "./booking-notify.js";
 
 const dateRe = /^\d{4}-\d{2}-\d{2}$/;
@@ -17,7 +18,7 @@ const createSchema = z.object({
   checkOut: z.string().regex(dateRe),
   checkInTime: z.string().regex(timeRe).default(DEFAULT_CHECK_IN_TIME),
   checkOutTime: z.string().regex(timeRe).default(DEFAULT_CHECK_OUT_TIME),
-  guests: z.coerce.number().int().min(1).max(2),
+  guests: z.coerce.number().int().min(1).max(MAX_BOOKING_GUESTS),
   message: z.string().trim().max(2000).optional(),
 });
 
