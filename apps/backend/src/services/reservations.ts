@@ -63,14 +63,29 @@ export function createReservationService(
         throw Object.assign(new Error(result.reason), { statusCode: 409 });
       }
 
-      notifyBookingCreated(config, result.reservation, log).catch((error) => {
+      let notifications: {
+        hosts: boolean;
+        guest: boolean;
+        reason?: string;
+      } = { hosts: false, guest: false };
+      try {
+        notifications = await notifyBookingCreated(
+          config,
+          result.reservation,
+          log,
+        );
+      } catch (error) {
         log.warn(
           { error: String(error), reservationId: result.reservation.id },
           "booking_notify_failed",
         );
-      });
+        notifications.reason = "RESEND_SEND_FAILED";
+      }
 
-      return publicReservation(result.reservation);
+      return {
+        ...publicReservation(result.reservation),
+        notifications,
+      };
     },
 
     async listAll(limit?: number) {

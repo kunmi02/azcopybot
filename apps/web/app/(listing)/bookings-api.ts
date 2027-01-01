@@ -18,6 +18,11 @@ export type Reservation = {
   status: string;
   createdAt: string;
   updatedAt: string;
+  notifications?: {
+    hosts: boolean;
+    guest: boolean;
+    reason?: string;
+  };
 };
 
 export async function fetchBlockedRanges(from: string, to: string) {

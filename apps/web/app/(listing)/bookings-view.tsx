@@ -106,15 +106,33 @@ export default function BookingsPage() {
         guests: Number(data.get("guests")),
         message: String(data.get("message") ?? ""),
       });
+      const notify = reservation.notifications;
+      const emailNotes: string[] = [];
+      if (notify?.hosts) {
+        emailNotes.push("Hosts have been notified by email.");
+      } else if (notify?.reason === "RESEND_NOT_CONFIGURED") {
+        emailNotes.push(
+          "Email is not configured on the server yet — your request is still saved.",
+        );
+      }
+      if (notify?.guest) {
+        emailNotes.push("A confirmation was sent to your email address.");
+      } else if (!notify?.hosts) {
+        emailNotes.push("");
+      } else {
+        emailNotes.push(
+          "Add a valid email in the contact field to receive a confirmation copy.",
+        );
+      }
       const body = [
-        `Booking confirmed — ${LISTING_CONFIG.title}`,
+        `Booking received — ${LISTING_CONFIG.title}`,
         "",
         `Reference: ${reservation.id}`,
         `Dates: ${reservation.checkIn} → ${reservation.checkOut}`,
         `Guests: ${reservation.guests}`,
         `Status: ${reservation.status}`,
         "",
-        "We have emailed the hosts. They will contact you to finalize check-in.",
+        ...emailNotes,
       ].join("\n");
       showSuccess(body);
       form.reset();
@@ -362,8 +380,14 @@ export default function BookingsPage() {
                   />
                 </label>
                 <label>
-                  Email or WhatsApp
-                  <input type="text" name="contact" required placeholder="How we reach you" />
+                  Email (for confirmation)
+                  <input
+                    type="email"
+                    name="contact"
+                    required
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                  />
                 </label>
                 <label>
                   Message <span className="optional">(optional)</span>
