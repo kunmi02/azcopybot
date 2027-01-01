@@ -209,7 +209,7 @@ export default function AutoTradingPage() {
           </p>
         </div>
         <div className="actions">
-          <a className="navButton" href="/">Trading control</a>
+          <a className="navButton" href="/copybot">Trading control</a>
         </div>
       </header>
 

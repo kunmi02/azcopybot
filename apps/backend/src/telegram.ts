@@ -154,7 +154,7 @@ export class TelegramController {
       if (!code)
         return void ctx.reply("Could not create a login code. Try again.");
       await ctx.reply(
-        `Web login code: ${code}\nExpires in 5 minutes.\n${this.config.PUBLIC_APP_URL}`,
+        `Web login code: ${code}\nExpires in 5 minutes.\n${this.config.publicAppUrl}`,
       );
     });
 

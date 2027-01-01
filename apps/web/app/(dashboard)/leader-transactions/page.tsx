@@ -172,7 +172,7 @@ export default function LeaderTransactionsPage() {
           </p>
         </div>
         <div className="actions">
-          <a className="navButton" href="/">
+          <a className="navButton" href="/copybot">
             Trading control
           </a>
         </div>

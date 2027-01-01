@@ -96,7 +96,7 @@ export default function MarketSignalsPage() {
           <p className="muted compactText">Dynamic token watchlist with DexScreener market data, Helius buyer quality, holder concentration checks, and exit guidance.</p>
         </div>
         <div className="actions">
-          <a className="navButton" href="/">Trading control</a>
+          <a className="navButton" href="/copybot">Trading control</a>
           <button className="secondary" disabled={busy} onClick={() => void load(maxTokens)}>Refresh</button>
         </div>
       </header>

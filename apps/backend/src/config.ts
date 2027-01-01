@@ -10,7 +10,8 @@ const envSchema = z.object({
     .enum(["development", "test", "production"])
     .default("development"),
   DATABASE_URL: z.string().min(1),
-  PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
+  // Comma-separated web origins allowed for CORS (apex + www in production).
+  PUBLIC_APP_URL: z.string().default("http://localhost:3000"),
   API_PORT: z.coerce.number().int().positive().default(8080),
   TELEGRAM_BOT_TOKEN: z.string().min(1),
   ALLOWED_TELEGRAM_USER_IDS: z.string().default(""),
@@ -39,6 +40,12 @@ const envSchema = z.object({
   SOURCING_MAX_AGE_HOURS: z.coerce.number().int().positive().default(48),
   SOURCING_MIN_PEAK_MULTIPLE: z.coerce.number().positive().default(2),
   BOOTSTRAP_USERS_JSON: z.string().default("[]"),
+  BOOKING_NOTIFY_EMAILS: z
+    .string()
+    .default("azeezakinkunmio2@gmail.com,muminfad@gmail.com"),
+  BOOKINGS_ADMIN_PASSWORD: z.string().optional(),
+  RESEND_API_KEY: z.string().optional(),
+  RESEND_FROM: z.string().optional(),
 });
 
 export type AppConfig = ReturnType<typeof loadConfig>;
@@ -62,5 +69,27 @@ export function loadConfig() {
     )
     .parse(JSON.parse(env.BOOTSTRAP_USERS_JSON));
 
-  return { ...env, allowedTelegramUserIds, bootstrapUsers };
+  const bookingNotifyEmails = env.BOOKING_NOTIFY_EMAILS.split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+
+  const publicAppUrls = env.PUBLIC_APP_URL.split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+  for (const url of publicAppUrls) {
+    z.string().url().parse(url);
+  }
+  if (publicAppUrls.length === 0) {
+    throw new Error("PUBLIC_APP_URL must list at least one URL");
+  }
+
+  return {
+    ...env,
+    allowedTelegramUserIds,
+    bootstrapUsers,
+    bookingNotifyEmails,
+    publicAppUrls,
+    /** Primary web URL (links in Telegram, cookie checks). */
+    publicAppUrl: publicAppUrls[0]!,
+  };
 }

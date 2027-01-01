@@ -439,6 +439,151 @@ export class Database {
     await this.pool.query(
       `ALTER TABLE auto_trading_configs ADD COLUMN IF NOT EXISTS trailing_distance_pct DOUBLE PRECISION DEFAULT 30`,
     );
+
+    await this.pool.query(`
+      CREATE TABLE IF NOT EXISTS reservations (
+        id TEXT PRIMARY KEY,
+        guest_name TEXT NOT NULL,
+        guest_contact TEXT NOT NULL,
+        check_in DATE NOT NULL,
+        check_out DATE NOT NULL,
+        guests INTEGER NOT NULL CHECK (guests > 0 AND guests <= 20),
+        message TEXT,
+        status TEXT NOT NULL DEFAULT 'pending'
+          CHECK (status IN ('pending','confirmed','cancelled')),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CONSTRAINT reservations_dates_valid CHECK (check_out > check_in)
+      );
+      CREATE INDEX IF NOT EXISTS reservations_stay_idx
+        ON reservations (check_in, check_out)
+        WHERE status IN ('pending','confirmed');
+      CREATE INDEX IF NOT EXISTS reservations_created_idx
+        ON reservations (created_at DESC);
+    `);
+  }
+
+  async listActiveReservationOverlaps(checkIn: string, checkOut: string) {
+    const { rows } = await this.pool.query(
+      `
+      SELECT id, guest_name, check_in, check_out, status
+      FROM reservations
+      WHERE status IN ('pending','confirmed')
+        AND check_in < $2::date
+        AND check_out > $1::date
+      ORDER BY check_in ASC
+    `,
+      [checkIn, checkOut],
+    );
+    return rows;
+  }
+
+  async listBlockedStayRanges(fromDate: string, toDate: string) {
+    const { rows } = await this.pool.query(
+      `
+      SELECT check_in, check_out, status
+      FROM reservations
+      WHERE status IN ('pending','confirmed')
+        AND check_out > $1::date
+        AND check_in < $2::date
+      ORDER BY check_in ASC
+    `,
+      [fromDate, toDate],
+    );
+    return rows.map((r) => ({
+      checkIn: String(r.check_in).slice(0, 10),
+      checkOut: String(r.check_out).slice(0, 10),
+      status: r.status as string,
+    }));
+  }
+
+  async createReservation(input: {
+    id: string;
+    guestName: string;
+    guestContact: string;
+    checkIn: string;
+    checkOut: string;
+    guests: number;
+    message: string | null;
+  }) {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const overlaps = await client.query(
+        `
+        SELECT id FROM reservations
+        WHERE status IN ('pending','confirmed')
+          AND check_in < $2::date
+          AND check_out > $1::date
+        LIMIT 1
+        FOR UPDATE
+      `,
+        [input.checkIn, input.checkOut],
+      );
+      if (overlaps.rows.length > 0) {
+        await client.query("ROLLBACK");
+        return { ok: false as const, reason: "DATES_NOT_AVAILABLE" as const };
+      }
+      const { rows } = await client.query(
+        `
+        INSERT INTO reservations(
+          id, guest_name, guest_contact, check_in, check_out, guests, message
+        )
+        VALUES ($1,$2,$3,$4::date,$5::date,$6,$7)
+        RETURNING *
+      `,
+        [
+          input.id,
+          input.guestName,
+          input.guestContact,
+          input.checkIn,
+          input.checkOut,
+          input.guests,
+          input.message,
+        ],
+      );
+      await client.query("COMMIT");
+      return { ok: true as const, reservation: rows[0] };
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async getReservationById(id: string) {
+    const { rows } = await this.pool.query(
+      `SELECT * FROM reservations WHERE id = $1`,
+      [id],
+    );
+    return rows[0] ?? null;
+  }
+
+  async listReservations(limit = 200) {
+    const { rows } = await this.pool.query(
+      `
+      SELECT *
+      FROM reservations
+      ORDER BY check_in DESC, created_at DESC
+      LIMIT $1
+    `,
+      [Math.max(1, Math.min(500, limit))],
+    );
+    return rows;
+  }
+
+  async updateReservationStatus(id: string, status: "pending" | "confirmed" | "cancelled") {
+    const { rows } = await this.pool.query(
+      `
+      UPDATE reservations
+      SET status = $2, updated_at = now()
+      WHERE id = $1
+      RETURNING *
+    `,
+      [id, status],
+    );
+    return rows[0] ?? null;
   }
 
   async upsertTelegramUser(input: {

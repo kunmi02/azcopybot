@@ -129,7 +129,7 @@ export default function LeaderExecutionsPage() {
           <p className="muted compactText">View every buy, sell, retry, failure, and Solscan link recorded for a followed wallet.</p>
         </div>
         <div className="actions">
-          <a className="navButton" href="/">Trading control</a>
+          <a className="navButton" href="/copybot">Trading control</a>
           <a className="navButton" href="/leader-transactions">Leader txs</a>
         </div>
       </header>

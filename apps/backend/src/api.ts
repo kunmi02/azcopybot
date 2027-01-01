@@ -20,6 +20,11 @@ import type { HealthService } from "./services/health.js";
 import type { RetryExecutionService } from "./services/retry.js";
 import type { SourcingService } from "./services/sourcing.js";
 import type { MarketSignalService } from "./services/market-signals.js";
+import { createReservationService } from "./services/reservations.js";
+import {
+  issueBookingsAdminToken,
+  requireBookingsAdmin,
+} from "./booking-admin.js";
 
 export async function buildApi(
   config: AppConfig,
@@ -35,11 +40,21 @@ export async function buildApi(
   marketSignals: MarketSignalService,
 ) {
   const app = Fastify({ logger: true });
+  const allowedWebOrigins = new Set(config.publicAppUrls);
   await app.register(cors, {
-    origin: config.PUBLIC_APP_URL,
+    origin: (origin, callback) => {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      callback(null, allowedWebOrigins.has(origin));
+    },
     credentials: true,
-    allowedHeaders: ["content-type"],
+    allowedHeaders: ["content-type", "authorization"],
   });
+
+  const reservations = createReservationService(db, config, app.log);
+  const bookingAttempts = new Map<string, { count: number; resetAt: number }>();
 
   app.setErrorHandler((error, _req, reply) => {
     const status = (error as any).statusCode ?? 500;
@@ -253,7 +268,9 @@ export async function buildApi(
       "cache-control": "no-cache, no-transform",
       connection: "keep-alive",
       "x-accel-buffering": "no",
-      "access-control-allow-origin": config.PUBLIC_APP_URL,
+      "access-control-allow-origin":
+        resolveCorsOrigin(req.headers.origin, allowedWebOrigins) ??
+        config.publicAppUrl,
       "access-control-allow-credentials": "true",
       vary: "origin",
     });
@@ -636,6 +653,66 @@ export async function buildApi(
     return { ok: true };
   });
 
+  app.get("/api/bookings/blocked", async (req, reply) => {
+    const from = String((req.query as any)?.from ?? "").trim();
+    const to = String((req.query as any)?.to ?? "").trim();
+    if (!from || !to) {
+      return reply.status(400).send({ error: "from and to query params required" });
+    }
+    const ranges = await reservations.getBlockedRanges(from, to);
+    return { ranges };
+  });
+
+  app.post("/api/bookings", async (req, reply) => {
+    const now = Date.now();
+    const key = req.ip;
+    const current = bookingAttempts.get(key);
+    const bucket =
+      !current || current.resetAt <= now
+        ? { count: 0, resetAt: now + 60 * 60_000 }
+        : current;
+    bucket.count += 1;
+    bookingAttempts.set(key, bucket);
+    if (bucket.count > 30) {
+      return reply.status(429).send({ error: "TOO_MANY_BOOKING_ATTEMPTS" });
+    }
+    const reservation = await reservations.create(req.body);
+    return reply.status(201).send({ reservation });
+  });
+
+  app.post("/api/bookings/admin/login", async (req, reply) => {
+    const secret = config.BOOKINGS_ADMIN_PASSWORD?.trim();
+    if (!secret) {
+      return reply.status(503).send({ error: "BOOKINGS_ADMIN_NOT_CONFIGURED" });
+    }
+    const password = String((req.body as any)?.password ?? "");
+    if (!password || password !== secret) {
+      return reply.status(401).send({ error: "INVALID_PASSWORD" });
+    }
+    return { token: issueBookingsAdminToken(secret) };
+  });
+
+  app.get("/api/bookings/admin/reservations", async (req) => {
+    requireBookingsAdmin(req, config);
+    const limit = Number((req.query as any)?.limit ?? 200);
+    const items = await reservations.listAll(limit);
+    return { reservations: items };
+  });
+
+  app.patch("/api/bookings/admin/reservations/:id", async (req, reply) => {
+    requireBookingsAdmin(req, config);
+    const id = (req.params as any).id as string;
+    const status = (req.body as any)?.status;
+    if (!["pending", "confirmed", "cancelled"].includes(status)) {
+      return reply.status(400).send({ error: "INVALID_STATUS" });
+    }
+    const reservation = await reservations.setStatus(id, status);
+    if (!reservation) {
+      return reply.status(404).send({ error: "NOT_FOUND" });
+    }
+    return { reservation };
+  });
+
   return app;
 }
 
@@ -727,8 +804,16 @@ async function enrichPositions(positions: any[], prices: DexScreenerPriceService
 function shouldUseSecureCookies(config: AppConfig) {
   return (
     config.NODE_ENV === "production" &&
-    config.PUBLIC_APP_URL.startsWith("https://")
+    config.publicAppUrl.startsWith("https://")
   );
+}
+
+function resolveCorsOrigin(
+  origin: string | undefined,
+  allowed: Set<string>,
+): string | null {
+  if (!origin || !allowed.has(origin)) return null;
+  return origin;
 }
 
 async function autoTradingReadiness(

@@ -16,9 +16,16 @@ The trading backend is long-lived. Disable scale-to-zero/sleep and use an `unles
 Provision the VPS, install Docker and Coolify, then point a domain at the server. Suggested domains:
 
 ```text
-copy.example.com      -> Next.js web
-copy-api.example.com  -> backend API
+thegoodaccessoriescollections.com       -> Next.js web (port 3000)
+www.thegoodaccessoriescollections.com   -> same web service
+api.thegoodaccessoriescollections.com   -> backend API (port 8080)
 ```
+
+Paths on the web app:
+
+- `/` and `/bookings` — apartment listing + booking form (root rewrites to the bookings page)  
+- `/bookings/admin` — reservation back office  
+- `/copybot` — CopyBot dashboard  
 
 ## 2. Postgres
 
@@ -55,19 +62,19 @@ Repository root build context, Dockerfile:
 apps/web/Dockerfile
 ```
 
-Build argument / environment:
+Build argument / environment (must match your live API host):
 
 ```env
-NEXT_PUBLIC_API_URL=https://copy-api.example.com
+NEXT_PUBLIC_API_URL=https://api.thegoodaccessoriescollections.com
 ```
 
-Set backend:
+On the **backend**:
 
 ```env
-PUBLIC_APP_URL=https://copy.example.com
+PUBLIC_APP_URL=https://thegoodaccessoriescollections.com,https://www.thegoodaccessoriescollections.com
 ```
 
-This allows CORS only from the dashboard origin.
+`PUBLIC_APP_URL` controls CORS: browser calls from the site to `https://api.thegoodaccessoriescollections.com` only work when the site origin is listed here. **Rebuild and redeploy the web service** after changing `NEXT_PUBLIC_API_URL`.
 
 ## 5. Telegram
 

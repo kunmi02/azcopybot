@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Modern furnished apartment — bright living space, air conditioning, and video tour. Request your stay dates."
+    />
+    <title>Modern Apartment — Book Your Stay</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- Edit CONFIG at the bottom of this file for your listing details -->
+
+    <header class="site-header">
+      <a class="logo" href="#">Stay<span>Listed</span></a>
+      <nav class="nav" aria-label="Page sections">
+        <a href="#gallery">Photos</a>
+        <a href="#tour">Video tour</a>
+        <a href="#amenities">Amenities</a>
+        <a class="nav-cta" href="#book">Book</a>
+      </nav>
+      <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false">
+        <span></span><span></span>
+      </button>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow" id="listing-location">Furnished apartment</p>
+          <h1>Calm, modern living — ready for your dates</h1>
+          <p class="lead">
+            Spacious lounge with sectional seating, blackout curtains, and cool air when you need it.
+            Watch the walkthrough below, then send a booking request in one step.
+          </p>
+          <div class="hero-meta">
+            <div class="meta-pill">
+              <strong id="listing-price">—</strong>
+              <span>per night</span>
+            </div>
+            <div class="meta-pill">
+              <strong id="listing-guests">4</strong>
+              <span>guests max</span>
+            </div>
+            <div class="meta-pill">
+              <strong>Self check-in</strong>
+              <span>on approval</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-gallery" id="gallery">
+          <figure class="gallery-main">
+            <img src="images/living-1.jpg" alt="Bright living room with beige sectional sofa and TV" width="1200" height="900" />
+          </figure>
+          <figure class="gallery-secondary">
+            <img src="images/living-2.jpg" alt="Living area view with air conditioning and curated decor" width="800" height="600" />
+          </figure>
+        </div>
+      </section>
+
+      <section class="tour" id="tour">
+        <div class="section-head">
+          <h2>Video tour</h2>
+          <p>Full walkthrough of the apartment — same space as in the photos.</p>
+        </div>
+        <div class="video-wrap">
+          <iframe
+            src="https://drive.google.com/file/d/1biBRZTTWV9boq1jDE543EntAwwtJDvS_/preview"
+            title="Apartment video tour"
+            allow="autoplay"
+            allowfullscreen
+          ></iframe>
+        </div>
+        <p class="video-fallback">
+          <a
+            href="https://drive.google.com/file/d/1biBRZTTWV9boq1jDE543EntAwwtJDvS_/view?usp=sharing"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Open tour in Google Drive</a
+          >
+          if the player does not load.
+        </p>
+      </section>
+
+      <div class="content-grid">
+        <section class="amenities" id="amenities">
+          <div class="section-head">
+            <h2>What you get</h2>
+            <p>Everything visible in the photos is included for your stay.</p>
+          </div>
+          <ul class="amenity-list">
+            <li>
+              <span class="icon" aria-hidden="true">❄️</span>
+              <div>
+                <strong>Air conditioning</strong>
+                <p>Wall-mounted unit for comfortable temperature year-round.</p>
+              </div>
+            </li>
+            <li>
+              <span class="icon" aria-hidden="true">📺</span>
+              <div>
+                <strong>Smart TV &amp; lounge</strong>
+                <p>Large sectional sofa and wall-mounted TV in an uncluttered layout.</p>
+              </div>
+            </li>
+            <li>
+              <span class="icon" aria-hidden="true">🌙</span>
+              <div>
+                <strong>Blackout curtains</strong>
+                <p>Floor-to-ceiling drapes for privacy and restful sleep.</p>
+              </div>
+            </li>
+            <li>
+              <span class="icon" aria-hidden="true">💻</span>
+              <div>
+                <strong>Work-friendly space</strong>
+                <p>Room for a laptop on the chaise — ideal for remote days.</p>
+              </div>
+            </li>
+            <li>
+              <span class="icon" aria-hidden="true">✨</span>
+              <div>
+                <strong>Clean &amp; minimal</strong>
+                <p>Neutral palette, tiled floors, and thoughtful lighting.</p>
+              </div>
+            </li>
+            <li>
+              <span class="icon" aria-hidden="true">🔑</span>
+              <div>
+                <strong>Flexible booking</strong>
+                <p>Send your dates; we confirm availability and check-in details.</p>
+              </div>
+            </li>
+          </ul>
+
+          <div class="house-rules">
+            <h3>Good to know</h3>
+            <ul>
+              <li>No smoking inside the apartment.</li>
+              <li>Quiet hours after 10&nbsp;p.m.</li>
+              <li>Photo ID may be required before arrival.</li>
+            </ul>
+          </div>
+        </section>
+
+        <aside class="booking-panel" id="book">
+          <div class="booking-card">
+            <p class="booking-price">
+              <span id="booking-price-display">—</span>
+              <small>per night</small>
+            </p>
+            <form id="booking-form" class="booking-form">
+              <label>
+                Check-in
+                <input type="date" name="checkin" required />
+              </label>
+              <label>
+                Check-out
+                <input type="date" name="checkout" required />
+              </label>
+              <label>
+                Guests
+                <select name="guests" required>
+                  <option value="1">1 guest</option>
+                  <option value="2" selected>2 guests</option>
+                  <option value="3">3 guests</option>
+                  <option value="4">4 guests</option>
+                </select>
+              </label>
+              <label>
+                Your name
+                <input type="text" name="name" autocomplete="name" required placeholder="Full name" />
+              </label>
+              <label>
+                Email or WhatsApp
+                <input type="text" name="contact" required placeholder="How we reach you" />
+              </label>
+              <label>
+                Message <span class="optional">(optional)</span>
+                <textarea name="message" rows="3" placeholder="Arrival time, special requests…"></textarea>
+              </label>
+              <p class="nights-summary" id="nights-summary" hidden></p>
+              <button type="submit" class="btn-primary">Request booking</button>
+              <p class="form-note" id="form-note">
+                You’ll send a pre-filled message to the host. No payment is taken on this page.
+              </p>
+            </form>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p>Questions? <a id="footer-contact" href="#">Contact host</a></p>
+      <p class="fine-print">Listing page — update prices and contact in <code>config</code> at the bottom of this file.</p>
+    </footer>
+
+    <dialog id="success-dialog" class="dialog">
+      <p>Your booking request is ready. Your email or messaging app should open next — if it doesn’t, copy the message from the box below.</p>
+      <textarea id="success-body" readonly rows="8"></textarea>
+      <button type="button" class="btn-primary" id="dialog-close">Done</button>
+    </dialog>
+
+    <script>
+      const CONFIG = {
+        title: "Modern furnished apartment",
+        location: "Your city — update in CONFIG",
+        pricePerNight: 0,
+        currency: "USD",
+        currencySymbol: "$",
+        maxGuests: 4,
+        hostEmail: "",
+        hostWhatsApp: "",
+        hostPhoneDisplay: "your@email.com",
+      };
+
+      const form = document.getElementById("booking-form");
+      const nightsSummary = document.getElementById("nights-summary");
+      const successDialog = document.getElementById("success-dialog");
+      const successBody = document.getElementById("success-body");
+
+      function formatMoney(amount) {
+        if (!CONFIG.pricePerNight) return "Price on request";
+        const sym = CONFIG.currencySymbol || "";
+        return `${sym}${amount.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+      }
+
+      function applyConfig() {
+        document.title = `${CONFIG.title} — Book Your Stay`;
+        document.getElementById("listing-location").textContent = CONFIG.location;
+        document.getElementById("listing-guests").textContent = String(CONFIG.maxGuests);
+        const priceLabel = formatMoney(CONFIG.pricePerNight);
+        document.getElementById("listing-price").textContent = priceLabel;
+        document.getElementById("booking-price-display").textContent = priceLabel;
+
+        const contact = document.getElementById("footer-contact");
+        if (CONFIG.hostEmail) {
+          contact.href = `mailto:${CONFIG.hostEmail}`;
+          contact.textContent = CONFIG.hostEmail;
+        } else {
+          contact.href = "#book";
+          contact.textContent = CONFIG.hostPhoneDisplay;
+        }
+
+        const today = new Date().toISOString().slice(0, 10);
+        form.checkin.min = today;
+        form.checkout.min = today;
+      }
+
+      function nightsBetween(start, end) {
+        const a = new Date(start + "T12:00:00");
+        const b = new Date(end + "T12:00:00");
+        return Math.round((b - a) / (1000 * 60 * 60 * 24));
+      }
+
+      function updateNights() {
+        const { checkin, checkout } = form;
+        if (!checkin.value || !checkout.value) {
+          nightsSummary.hidden = true;
+          return;
+        }
+        const nights = nightsBetween(checkin.value, checkout.value);
+        if (nights <= 0) {
+          nightsSummary.hidden = true;
+          return;
+        }
+        let text = `${nights} night${nights === 1 ? "" : "s"}`;
+        if (CONFIG.pricePerNight) {
+          const total = nights * CONFIG.pricePerNight;
+          text += ` · estimated ${formatMoney(total)} ${CONFIG.currency} total`;
+        }
+        nightsSummary.textContent = text;
+        nightsSummary.hidden = false;
+      }
+
+      form.checkin.addEventListener("change", () => {
+        form.checkout.min = form.checkin.value;
+        updateNights();
+      });
+      form.checkout.addEventListener("change", updateNights);
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const data = new FormData(form);
+        const checkin = data.get("checkin");
+        const checkout = data.get("checkout");
+        const nights = nightsBetween(String(checkin), String(checkout));
+        if (nights <= 0) {
+          alert("Check-out must be after check-in.");
+          return;
+        }
+
+        const lines = [
+          `Booking request — ${CONFIG.title}`,
+          ``,
+          `Dates: ${checkin} → ${checkout} (${nights} night${nights === 1 ? "" : "s"})`,
+          `Guests: ${data.get("guests")}`,
+          `Name: ${data.get("name")}`,
+          `Contact: ${data.get("contact")}`,
+        ];
+        const msg = data.get("message");
+        if (msg && String(msg).trim()) lines.push(``, String(msg).trim());
+        lines.push(``, `Video tour: https://drive.google.com/file/d/1biBRZTTWV9boq1jDE543EntAwwtJDvS_/view`);
+
+        const body = lines.join("\n");
+        const subject = encodeURIComponent(`Booking request: ${checkin} to ${checkout}`);
+
+        if (CONFIG.hostWhatsApp) {
+          const wa = CONFIG.hostWhatsApp.replace(/\D/g, "");
+          window.open(`https://wa.me/${wa}?text=${encodeURIComponent(body)}`, "_blank", "noopener");
+        } else if (CONFIG.hostEmail) {
+          window.location.href = `mailto:${CONFIG.hostEmail}?subject=${subject}&body=${encodeURIComponent(body)}`;
+        } else {
+          successBody.value = body;
+          successDialog.showModal();
+          return;
+        }
+
+        successBody.value = body;
+        successDialog.showModal();
+      });
+
+      document.getElementById("dialog-close").addEventListener("click", () => successDialog.close());
+
+      document.querySelector(".menu-toggle").addEventListener("click", (e) => {
+        const btn = e.currentTarget;
+        const open = document.body.classList.toggle("nav-open");
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+
+      applyConfig();
+    </script>
+  </body>
+</html>
