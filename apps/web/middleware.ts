@@ -11,10 +11,6 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/copybot", request.url));
   }
 
-  if (!isCopybotHost && pathname === "/") {
-    return NextResponse.rewrite(new URL("/bookings", request.url));
-  }
-
   return NextResponse.next();
 }
 
